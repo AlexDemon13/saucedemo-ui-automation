@@ -38,12 +38,15 @@ pipeline {
         stage('Подготовка окружения') {
             steps {
                 sh '''
+                    set +x
+
+                    rm -rf allure-results reports
+                    mkdir -p allure-results reports
+
                     python3 --version
                     python3 -m venv .venv
                     .venv/bin/python -m pip install --upgrade pip
                     .venv/bin/python -m pip install -r requirements.txt
-                    rm -rf allure-results reports
-                    mkdir -p allure-results reports
                 '''
             }
         }
@@ -51,6 +54,8 @@ pipeline {
         stage('Запуск автотестов') {
             steps {
                 sh '''
+                    set +x
+
                     if [ "$TEST_MARKER" = "all" ]; then
                         .venv/bin/python -m pytest tests/ -v \
                             --alluredir=allure-results \
@@ -68,6 +73,27 @@ pipeline {
 
     post {
         always {
+            sh '''
+                set +x
+
+                mkdir -p allure-results
+
+                cat > allure-results/environment.properties <<EOF
+Project=SauceDemo UI Automation
+Base.URL=$BASE_URL
+Browser=$BROWSER
+Browser.Version=$BROWSER_VERSION
+Resolution=1920x1080
+Remote=$REMOTE
+Selenoid=$SELENOID_URL
+Video=$ENABLE_VIDEO
+VNC=$ENABLE_VNC
+Test.Marker=$TEST_MARKER
+Python=$(python3 --version)
+CI=Jenkins
+EOF
+            '''
+
             junit allowEmptyResults: true, testResults: 'reports/junit.xml'
 
             allure([
@@ -81,7 +107,14 @@ pipeline {
             }
 
             sh '''
+                set +x
+
                 if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+                    if [ ! -x .venv/bin/python ]; then
+                        echo "Python environment is unavailable"
+                        exit 0
+                    fi
+
                     .venv/bin/python - <<'PY'
 import os
 import requests
@@ -129,10 +162,17 @@ try:
         },
         timeout=30
     )
-    print(f"Telegram HTTP status: {response.status_code}")
+
+    if response.ok:
+        print("Telegram notification sent successfully")
+    else:
+        print(f"Telegram HTTP status: {response.status_code}")
+
 except requests.RequestException:
     print("Не удалось отправить уведомление в Telegram")
 PY
+                else
+                    echo "Telegram notifications are not configured"
                 fi
             '''
         }
