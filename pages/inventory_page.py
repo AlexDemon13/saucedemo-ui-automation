@@ -42,6 +42,7 @@ class InventoryPage(BasePage):
     @allure.step("Открыть корзину")
     def open_cart(self):
         self.click(self.CART)
+        self.wait.until(EC.url_contains("cart.html"))
 
     MENU_BUTTON = (By.ID, "react-burger-menu-btn")
     LOGOUT_LINK = (By.ID, "logout_sidebar_link")
@@ -49,8 +50,16 @@ class InventoryPage(BasePage):
     @allure.step("Открыть меню пользователя")
     def open_menu(self):
         self.click(self.MENU_BUTTON)
+        self.wait.until(
+            EC.element_to_be_clickable(self.LOGOUT_LINK)
+        )
 
     @allure.step("Выйти из аккаунта")
     def logout(self):
         self.open_menu()
         self.click(self.LOGOUT_LINK)
+        self.wait.until(
+            EC.visibility_of_element_located(
+                (By.ID, "login-button")
+            )
+        )

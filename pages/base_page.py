@@ -6,15 +6,20 @@ class BasePage:
 
     def __init__(self, driver):
         self.driver = driver
-        self.wait = WebDriverWait(driver, 10)
+        self.wait = WebDriverWait(driver, 20)
 
     def open(self, url):
         self.driver.get(url)
 
     def click(self, locator):
-        self.wait.until(
+        element = self.wait.until(
             EC.element_to_be_clickable(locator)
-        ).click()
+        )
+        self.driver.execute_script(
+            "arguments[0].scrollIntoView({block: 'center'});",
+            element
+        )
+        element.click()
 
     def fill(self, locator, value):
         element = self.wait.until(

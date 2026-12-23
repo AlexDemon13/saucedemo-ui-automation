@@ -30,3 +30,6 @@ class CartPage(BasePage):
     @allure.step("Перейти к оформлению заказа")
     def checkout(self):
         self.click(self.CHECKOUT_BUTTON)
+        self.wait.until(
+            EC.url_contains("checkout-step-one")
+        )
